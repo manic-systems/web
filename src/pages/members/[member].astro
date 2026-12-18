@@ -19,7 +19,7 @@ interface Props {
 }
 
 const { member, members } = Astro.props;
-const { github, name, links, sponsorship } = member.data;
+const { github, name, links, email, sponsorship } = member.data;
 const { Content } = await render(member);
 ---
 
@@ -44,6 +44,9 @@ const { Content } = await render(member);
             {links.map(({ label, url }) => (
               <li><a href={url}><Icon name="link" /> {label}</a></li>
             ))}
+            {email && (
+              <li><a href={`mailto:${email}`}><Icon name="mail" /> {email}</a></li>
+            )}
             {sponsorship && (
               <li><a href={sponsorship}><Icon name="sponsor" /> Sponsor</a></li>
             )}
