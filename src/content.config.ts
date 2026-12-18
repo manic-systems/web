@@ -26,6 +26,7 @@ const users = defineCollection({
     order: z.number().int().positive(),
     name: z.string().min(1).optional(),
     links: z.array(z.object({ label: z.string().min(1), url: publicUrl })).default([]),
+    email: z.email().optional(),
     sponsorship: publicUrl.optional(),
   }),
 });
