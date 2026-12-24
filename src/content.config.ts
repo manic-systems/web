@@ -31,4 +31,14 @@ const users = defineCollection({
   }),
 });
 
-export const collections = { projects, users };
+const posts = defineCollection({
+  loader: glob({ pattern: '*.md', base: './src/content/posts' }),
+  schema: z.object({
+    title: z.string().min(1),
+    description: z.string().min(1),
+    date: z.iso.date(),
+    topic: z.string().min(1),
+  }),
+});
+
+export const collections = { projects, users, posts };
