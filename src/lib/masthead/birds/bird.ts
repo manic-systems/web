@@ -2,6 +2,7 @@ import { type Dot, sameDot } from '../lettering';
 import { SWEEP_BAND } from '../sweep';
 import type { Flock } from './flock';
 import type { Perch } from './perches';
+import { avoidPointer, canApproach, curious, startled } from './pointer';
 import {
   BEAK,
   CARRIED,
@@ -40,13 +41,7 @@ const RIDE_CHANCE = 0.3;
 const RIDE_MS = 200; // how often a sweep rider looks for its next spot
 const CHASE_REACH = 2.5; // dots; a chased bird bolts once its pursuer is this close
 
-const SCARE_RADIUS = 6; // dots; a perched bird bolts when the cursor moves this close
-const NAP_SCARE_RADIUS = 4;
-const MOVING_MS = 200; // the cursor counts as moving if it moved this recently
-const CURIOUS_AFTER_MS = 1500; // a cursor held this still draws a perched bird closer
-const CURIOUS_RANGE = [3, 16]; // dots
 const CURIOUS_REACH = 8; // dots a curious bird moves at a time
-const AVOID_RADIUS = 8; // dots; a flying bird bends away inside this
 
 const POSE_FRAME_MS = 180; // for poses that alternate frames
 // Energies a bird puts into the water.
@@ -245,16 +240,7 @@ export class Bird {
 
     // Bend away from the cursor, letting the detour fade out before touchdown.
     const pointer = this.flock.stage.pointer();
-    if (pointer) {
-      const dx = this.centre.x - pointer.x;
-      const dy = this.centre.y - pointer.y;
-      const d = Math.hypot(dx, dy);
-      if (d > 0 && d < AVOID_RADIUS) {
-        const push = ((AVOID_RADIUS - d) / AVOID_RADIUS) * dt * 0.03;
-        this.avoid.x += (dx / d) * push;
-        this.avoid.y += (dy / d) * push;
-      }
-    }
+    if (pointer) avoidPointer(this.avoid, this.centre, pointer, dt);
     const fade = 1 - eased;
     const x = from.x + (to.x - from.x) * eased + this.avoid.x * fade;
     const y =
@@ -297,14 +283,9 @@ export class Bird {
     }
   }
 
-  private scared(radius: number) {
-    const pointer = this.flock.stage.pointer();
-    return !!pointer && pointer.idleMs < MOVING_MS && distance(this.centre, pointer) < radius;
-  }
-
   private perch(state: Perched, now: number) {
     const napping = state.action?.kind === 'nap';
-    if (this.scared(napping ? NAP_SCARE_RADIUS : SCARE_RADIUS)) {
+    if (startled(this.centre, this.flock.stage.pointer(), napping)) {
       return this.takeOff(Math.random() < 0.5, now);
     }
     if (state.action && this.act(state.action, now)) return;
@@ -369,19 +350,15 @@ export class Bird {
   // Curious: a cursor held still draws it closer, perch by perch.
   private approach(state: Perched, now: number) {
     const pointer = this.flock.stage.pointer();
-    if (!pointer || pointer.idleMs <= CURIOUS_AFTER_MS) return false;
-    const [near, far] = CURIOUS_RANGE;
+    if (!pointer || !curious(this.centre, pointer)) return false;
     const d = distance(this.centre, pointer);
-    if (d <= near || d >= far) return false;
 
     this.facing = Math.sign(pointer.x - this.centre.x) || this.facing;
     state.nextIdle = now + 600;
     const toward = (p: Perch) => distance({ x: p.x + WIDTH / 2, y: p.y + HEIGHT / 2 }, pointer);
     const closer = this.flock
       .free(this)
-      .filter(
-        (p) => distance(p, state.at) <= CURIOUS_REACH && toward(p) >= near && toward(p) < d - 1,
-      )
+      .filter((p) => distance(p, state.at) <= CURIOUS_REACH && canApproach(d, toward(p)))
       .sort((a, b) => toward(a) - toward(b));
     if (closer.length) this.moveTo(state, closer[0], now);
     else this.pose(state, now, ['look'], [400, 700]);

@@ -1,0 +1,218 @@
+---
+import { FEET, FRAMES, SPRITE_HEIGHT } from '@/lib/masthead/birds/sprites';
+import { DOT_SIZE } from '@/lib/masthead/lettering';
+import { SPAN, WIRE_PATH, wireHeight } from '@/lib/masthead/wire';
+
+const dotInset = (1 - DOT_SIZE) / 2;
+const rows = [
+  '#......##..............',
+  '#.......#..............',
+  '#.##....#....###...####',
+  '##..#...#...#...#.#...#',
+  '#...#...#...#...#.#...#',
+  '#...#...#...#...#.#..##',
+  '####...###...###...##.#',
+  '......................#',
+  '...................###.',
+];
+
+const pitch = 11;
+const titleY = 40.5;
+const wireX = 330;
+const wireY = 24;
+// A clear top dot on each letter, in the wire's local coordinates.
+const letters = [3, 8, 14, 20].map((col) => ({
+  x: (col + 0.5) * pitch - wireX,
+  y: titleY + (rows.findIndex((row) => row[col] === '#') + dotInset) * pitch - wireY,
+  facing: 0,
+  onWire: false,
+}));
+
+const initial = new Map([
+  [93, 1],
+  [139, 1],
+  [179, -1],
+  [420, -1],
+]);
+
+// Neighbours in each row are one hop apart.
+const perches = [48, 93, 139, 179, 216, 254, 294, 334, 374, 420, 458].map((x) => ({
+  x,
+  y: wireHeight(x),
+  facing: initial.get(x) ?? 0,
+  onWire: true,
+}));
+
+const tumbleweed = [
+  '.....#.....',
+  '..#.####...',
+  '...##..###.',
+  '.##..##..#.',
+  '.#.#.#.##..',
+  '##..###..##',
+  '.###..#..#.',
+  '..#.##.##..',
+  '.###..##.#.',
+  '....###....',
+  '......#....',
+];
+
+const sprites = Object.entries(FRAMES).map(([name, pixels]) => ({
+  name,
+  path: pixels.map(([x, y]) => `M${x} ${y}h1v1h-1Z`).join(''),
+}));
+---
+
+<h1 class="blog-masthead" aria-label="Blog">
+  <svg viewBox="0 0 860 180" fill="currentColor" aria-hidden="true">
+    <g transform={`translate(0 ${titleY}) scale(${pitch})`}>
+      {rows.map((row, y) =>
+        [...row].map((pixel, x) => pixel === '#' && (
+          <rect x={x + dotInset} y={y + dotInset} width={DOT_SIZE} height={DOT_SIZE} />
+        ))
+      )}
+    </g>
+    <defs>
+      <g id="insulator">
+        <path fill="var(--muted)" d="M-1 -4h2V6h-2z" />
+        <path fill="var(--masthead-bird)" d="M-2 -3h4v2h-4zM-3 0h6v2h-6z" />
+      </g>
+      <g id="pole">
+        <path fill="#646464" d="M-19 58h6v122h-6z" />
+        <path fill="var(--muted)" d="M-15 58h2v122h-2zM-28 74H5v3h-33zM-28 87H5v3h-33z" />
+        <path d="M-26 90l10 13L1 90" stroke="#646464" stroke-width="2" fill="none" />
+        <path fill="var(--line)" d="M-17 74h2v3h-2zM-17 87h2v3h-2zM-21 167h10v13h-10z" />
+        <path fill="var(--muted)" d="M-20 111h8v2h-8zM-20 115h8v2h-8zM-21 166h10v2h-10z" />
+        <use href="#insulator" y="69" />
+        <use href="#insulator" y="82" />
+        <use href="#insulator" x="-24" y="69" />
+        <use href="#insulator" x="-24" y="82" />
+      </g>
+      {sprites.map(({ name, path }) => (
+        <path id={`bird-${name}`} d={path} transform={`translate(${-FEET - 0.5} ${-SPRITE_HEIGHT})`} />
+      ))}
+    </defs>
+    <g class="wire" transform={`translate(${wireX} ${wireY})`}>
+      <g stroke="var(--muted)" fill="none">
+        <path class="upper-wire" d={WIRE_PATH} vector-effect="non-scaling-stroke" />
+        <path d="M0 58 Q250 135 500 58" stroke="#505050" vector-effect="non-scaling-stroke" />
+      </g>
+      {[...letters, ...perches].map(({ x, y, facing, onWire }) => (
+        <g transform={`translate(${x} ${y})`} data-facing={facing} data-wire={onWire || undefined}>
+          <use
+            class="bird"
+            href="#bird-perched"
+            visibility={facing ? 'visible' : 'hidden'}
+            style={`--initial: ${facing || 1}`}
+          />
+        </g>
+      ))}
+    </g>
+    <use href="#pole" x={wireX} />
+    <use href="#pole" transform={`translate(${wireX + SPAN} 0) scale(-1 1)`} />
+  </svg>
+  <svg class="prairie" viewBox="0 0 860 180" aria-hidden="true">
+    <g class="drift">
+      <g class="weed" fill="var(--masthead-bird)" shape-rendering="crispEdges">
+        <g transform="scale(2.25) translate(-5.5 -5.5)">
+          {tumbleweed.map((row, y) =>
+            [...row].map((pixel, x) => pixel === '#' && (
+              <rect x={x} y={y} width="1" height="1" />
+            ))
+          )}
+        </g>
+      </g>
+    </g>
+  </svg>
+</h1>
+
+<style>
+  h1 {
+    position: relative;
+    align-self: end;
+  }
+  h1 > svg { width: 100%; }
+  use { shape-rendering: crispEdges; }
+  .bird {
+    fill: var(--masthead-bird);
+    transform: scale(var(--facing, var(--initial)), 1) scale(3);
+  }
+  .prairie {
+    position: absolute;
+    inset: auto 0 0;
+    overflow: hidden;
+    pointer-events: none;
+  }
+  .drift { transform: translate(-16px, 167px); }
+  @media (prefers-reduced-motion: no-preference) {
+    .drift {
+      animation:
+        drift 180s linear 75s infinite,
+        tumble 180s ease-out 75s infinite;
+    }
+    .weed { animation: roll 180s steps(96) 75s infinite; }
+  }
+  @keyframes drift {
+    0% { transform: translate(-16px, 167px); }
+    5%, 100% { transform: translate(876px, 167px); }
+  }
+  /* Four uneven bumps during the nine-second crossing. */
+  @keyframes tumble {
+    0%, 0.7%, 0.9%, 1.85%, 2.09%, 3.25%, 3.45%, 4.1%, 4.32%, 100% { translate: 0 0; }
+    0.8%, 3.35% { translate: 0 -2px; animation-timing-function: ease-in; }
+    1.97% { translate: 0 -3px; animation-timing-function: ease-in; }
+    4.21% { translate: 0 -2.5px; animation-timing-function: ease-in; }
+  }
+  @keyframes roll {
+    0% { transform: rotate(0turn); }
+    5%, 100% { transform: rotate(12turn); }
+  }
+  @media (max-width: 780px) {
+    h1 {
+      border-block-end: 1px solid var(--line);
+      margin-block-end: 24px;
+      padding-block-start: 12px;
+    }
+  }
+</style>
+
+<script>
+  import { between } from '@/lib/masthead/birds/util';
+  import { WireFlock } from '@/lib/masthead/birds/wire-flock';
+
+  const root = document.querySelector('.blog-masthead');
+  const stage = root?.querySelector<SVGGElement>('.wire');
+  const wire = stage?.querySelector<SVGPathElement>('.upper-wire');
+  if (stage && wire) new WireFlock(stage, wire);
+
+  // Keep the CSS-only crossing, but randomize the interval when scripting is available.
+  const prairie = root?.querySelector('.prairie');
+  const motion = matchMedia('(prefers-reduced-motion: no-preference)');
+  let nextRoll: number;
+
+  function scheduleTumbleweed() {
+    clearTimeout(nextRoll);
+    if (!motion.matches || !prairie) return;
+
+    const animations = prairie.getAnimations({ subtree: true });
+    for (const animation of animations) {
+      animation.effect?.updateTiming({ delay: 0, iterations: 1 });
+      animation.cancel();
+    }
+
+    function schedule() {
+      nextRoll = window.setTimeout(() => {
+        for (const animation of animations) {
+          animation.currentTime = 0;
+          animation.play();
+        }
+        schedule();
+      }, between([3, 7]) * 60_000);
+    }
+
+    schedule();
+  }
+
+  motion.addEventListener('change', scheduleTumbleweed);
+  scheduleTumbleweed();
+</script>

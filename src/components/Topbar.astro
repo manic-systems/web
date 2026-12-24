@@ -16,7 +16,10 @@ import { github, matrix } from '@/data/site';
   <button class="menu-toggle" type="button" popovertarget="outlinks" aria-label="Menu">
     <Icon name="menu" />
   </button>
-  <nav class="outlinks" id="outlinks" popover aria-label="Elsewhere">
+  <nav class="outlinks" id="outlinks" popover aria-label="Main">
+    <a href="/blog/" aria-current={Astro.url.pathname === '/blog/' ? 'page' : undefined}>
+      <Icon name="blog" /> Blog
+    </a>
     <a href={github}>
       <Icon name="github" /> GitHub <span aria-hidden="true">↗</span>
     </a>
@@ -36,13 +39,16 @@ import { github, matrix } from '@/data/site';
   /* The links are a popover that only acts as one on narrow screens; undo its default styling. */
   .outlinks { position: static; inset: auto; margin: 0; padding: 0; border: 0; overflow: visible; background: none; color: inherit; display: flex; align-items: center; gap: 28px; font-size: 0.8125rem; }
   .outlinks a { display: inline-flex; align-items: center; gap: 12px; min-height: 44px; }
-  .outlinks a:hover { text-decoration: underline; text-underline-offset: 5px; }
+  .outlinks a:hover, .outlinks a[aria-current] {
+    text-decoration: underline;
+    text-underline-offset: 5px;
+  }
   .outlinks .sponsor-button { padding-inline: 14px; border: 1px solid var(--muted); gap: 10px; }
   .outlinks .sponsor-button:hover { background: var(--hover); border-color: var(--text); text-decoration: none; }
   .menu-toggle { display: none; place-items: center; width: 44px; height: 44px; padding: 0; border: 1px solid var(--line); background: none; color: inherit; cursor: pointer; }
   .menu-toggle:hover { border-color: var(--text); }
   /* Too narrow for the links in a row: fold them behind the menu button. */
-  @media (max-width: 640px) {
+  @media (max-width: 740px) {
     .menu-toggle { display: grid; }
     .outlinks:not(:popover-open) { display: none; }
     .outlinks:popover-open { position: fixed; inset: var(--topbar-height) 0 auto; width: auto; flex-direction: column; align-items: stretch; gap: 0; padding: 8px var(--gutter) 24px; background: var(--bg); border-block-end: 1px solid var(--line); }
