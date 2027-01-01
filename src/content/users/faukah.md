@@ -15,6 +15,6 @@ links:
 [rom]: https://github.com/manic-systems/rom
 [Nixpkgs]: https://github.com/NixOS/nixpkgs
 
-faukah is an undergraduate university student from central europe with a love for sardines, cool pictures of cows and craft beer. He puts most of his effort in the Nix ecosystem maintaining Nix-related projects such as [nh], [dix], [tack], or [rom], while also occasionaly contributing to [nixpkgs] itself.
+faukah is an undergraduate university student from central europe with a love for sardines, cool pictures of cows and craft beer. He puts most of his effort in the Nix ecosystem maintaining Nix-related projects such as [nh], [dix], [tack], or [rom], while also occasionally contributing to [nixpkgs] itself.
 
-When away from the screen, he likes reading, (occasionaly) going fishing, running, and cooking.
+When away from the screen, he likes reading, (occasionally) going fishing, running, and cooking.
